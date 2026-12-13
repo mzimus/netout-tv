@@ -14,10 +14,22 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Extract project zip (if used)
+      - name: Extract project zip (handles nested zips)
         run: |
-          if [ ! -d app ] && [ -f netout-tv-project.zip ]; then
-            unzip -o netout-tv-project.zip
+          if [ ! -f settings.gradle.kts ]; then
+            mkdir -p _x
+            unzip -o netout-tv-project.zip -d _x
+            for i in 1 2 3; do
+              if [ -z "$(find _x -name settings.gradle.kts)" ]; then
+                for z in $(find _x -name '*.zip'); do
+                  unzip -o "$z" -d "$(dirname "$z")/$(basename "$z" .zip)_u"
+                done
+              fi
+            done
+            S=$(find _x -name settings.gradle.kts | head -n 1)
+            echo "Found: $S"
+            ROOT=$(dirname "$S")
+            cp -a "$ROOT"/. .
           fi
           ls -la
           test -d app
